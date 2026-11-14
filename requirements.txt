@@ -1,4 +1,0 @@
-fastapi
-beautifulsoup4
-pydantic>=2
-Pillow

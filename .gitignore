@@ -1,6 +1,4 @@
-__pycache__/
-venv/
-.venv/
-*.pyc
-*.pyo
-*.pyd
+node_modules/
+.wrangler/
+.dev.vars
+*.log

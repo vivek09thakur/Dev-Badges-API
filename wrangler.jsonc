@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dev-badges",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+  "observability": { "enabled": true }
+}
