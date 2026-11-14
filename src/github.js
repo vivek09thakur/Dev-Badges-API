@@ -1,7 +1,6 @@
 import { GITHUB_URL, GITHUB_USERNAME_RE } from "./constants.js";
 import { InvalidId, UpstreamError, scrape, textOf } from "./http.js";
 
-/** The profile exists but lists no achievements: GitHub's 'Show Achievements on my profile' is off. */
 export class AchievementsHidden extends UpstreamError {
   constructor(username) {
     super(

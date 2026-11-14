@@ -138,19 +138,33 @@ export const openapi = {
   },
 };
 
+const SWAGGER_CDN = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.35.0";
+const SWAGGER_JS_SRI = "sha384-gjRm0bEPMeTmMh5jT2cHccIwCUZSTd8YC+j0d0sXw0MdGEfScduGpSyF3ZSSLkX9";
+const SWAGGER_CSS_SRI = "sha384-WlYgdmXYOOBWL5apwjDEZwN+U3HmXSSu5R6V5aGxEcf7z+KuRNwBhoxKVN1i3D5I";
+const DOCS_INIT = 'window.ui = SwaggerUIBundle({ url: "/openapi.json", dom_id: "#swagger-ui", deepLinking: true });';
+
 export const docsHtml = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${API_TITLE} - Swagger UI</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="${SWAGGER_CDN}/swagger-ui.css" integrity="${SWAGGER_CSS_SRI}" crossorigin="anonymous">
 </head>
 <body>
 <div id="swagger-ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js" crossorigin></script>
-<script>
-  window.ui = SwaggerUIBundle({ url: "/openapi.json", dom_id: "#swagger-ui", deepLinking: true });
-</script>
+<script src="${SWAGGER_CDN}/swagger-ui-bundle.js" integrity="${SWAGGER_JS_SRI}" crossorigin="anonymous"></script>
+<script>${DOCS_INIT}</script>
 </body>
 </html>`;
+
+export const docsCsp = async () => {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(DOCS_INIT));
+  const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  return (
+    "default-src 'none'; " +
+    `script-src ${SWAGGER_CDN}/ 'sha256-${hash}'; ` +
+    `style-src ${SWAGGER_CDN}/ 'unsafe-inline'; ` +
+    "connect-src 'self'; img-src 'self' data:; font-src data:; base-uri 'none'; form-action 'none'"
+  );
+};

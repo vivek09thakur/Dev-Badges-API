@@ -9,7 +9,6 @@ export const validateProfileId = (value) => {
   return value;
 };
 
-/** "Earned Oct  3, 2026 EDT" -> "2026-10-03" (the site pads single-digit days with two spaces). */
 export const parseEarnedDate = (text) => {
   const m = /([A-Z][a-z]{2})\s+(\d{1,2}),\s+(\d{4})/.exec(text);
   if (!m) return null;

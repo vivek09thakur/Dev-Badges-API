@@ -1,7 +1,6 @@
 import { FORECAST_URL, GEOCODING_URL } from "./constants.js";
 import { fetchJson } from "./http.js";
 
-// WMO weather interpretation codes, as used by Open-Meteo
 const SKY = {
   0: "Clear sky",
   1: "Mainly clear",
@@ -33,7 +32,6 @@ const SKY = {
   99: "Thunderstorm with heavy hail",
 };
 
-/** Turn free text like "weather in London" into a place name the geocoder understands. */
 export const placeFromQuery = (query) =>
   query
     .replace(/\b(current|today'?s?|weather|temperature|forecast)\b/gi, " ")

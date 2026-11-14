@@ -33,7 +33,6 @@ const open = (width, height, ariaLabel) =>
   '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
   `width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label=${attr(ariaLabel)}>`;
 
-// The nested <svg> crops the artwork to its alpha bounding box without re-encoding the PNG
 const picture = (icon, x, y, w, h, fit) =>
   `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${icon.viewBox}" preserveAspectRatio="xMidYMid ${fit}">` +
   `<image width="${icon.image.width}" height="${icon.image.height}" xlink:href="${icon.dataUri}"/></svg>`;
@@ -59,10 +58,6 @@ const pill = (tileW, label) => {
   );
 };
 
-/**
- * Grid of badge tiles, skillicons.dev style. `items` are { imageUrl, title, label? }.
- * `waitUntil` lets icon cache writes outlive the response.
- */
 export const renderGrid = async (items, perline, ariaLabel, theme, waitUntil) => {
   const fill = TILE_FILL[theme];
   const icons = await Promise.all(items.map((item) => loadIcon(item.imageUrl, waitUntil)));
@@ -94,7 +89,6 @@ export const renderGrid = async (items, perline, ariaLabel, theme, waitUntil) =>
   return parts.join("");
 };
 
-/** A single tile carrying a message, for when there is nothing else an <img> embed could show. */
 export const renderNotice = (text, theme) => {
   const lines = wrap(text, NOTICE_WRAP);
   const inset = 2 * PAD;

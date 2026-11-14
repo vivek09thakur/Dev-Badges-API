@@ -15,7 +15,6 @@ const toBase64 = (buf) => {
   return btoa(s);
 };
 
-/** Width/height straight out of the PNG IHDR chunk, so the display copy never has to be decoded. */
 const pngSize = (buf) => {
   const v = new DataView(buf);
   return { width: v.getUint32(16), height: v.getUint32(20) };
@@ -27,7 +26,6 @@ const alphaAt = (img, x, y) => {
   return img.depth === 16 ? v >> 8 : v;
 };
 
-/** Bounding box of non-transparent pixels plus whether the corners are opaque (card artwork vs. floating icon). */
 const analyse = (buf) => {
   const img = decode(buf);
   let minX = img.width, minY = img.height, maxX = -1, maxY = -1;
@@ -74,7 +72,6 @@ const buildIcon = async (url) => {
   };
 };
 
-/** Resolves an artwork URL to an inlinable icon, memoised in the Cache API because badge images never change. */
 export const loadIcon = async (url, waitUntil) => {
   const cache = caches.default;
   const key = new Request(CACHE_PREFIX + encodeURIComponent(url));

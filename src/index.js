@@ -1,12 +1,13 @@
 import { API_TITLE, DEFAULT_PERLINE, DEFAULT_THEME, MAX_PERLINE, NOTICE_MAX_AGE, SVG_MAX_AGE, THEMES } from "./constants.js";
 import { AchievementsHidden, fetchAchievements, validateUsername } from "./github.js";
 import { InvalidId, UpstreamError } from "./http.js";
-import { docsHtml, openapi } from "./openapi.js";
+import { docsCsp, docsHtml, openapi } from "./openapi.js";
 import { fetchProfile, validateProfileId } from "./profiles.js";
 import { renderGrid, renderNotice } from "./svg.js";
 import { fetchWeather } from "./weather.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "*" };
+const NOSNIFF = { "X-Content-Type-Options": "nosniff" };
 
 class HttpError extends Error {
   constructor(status, detail) {
@@ -17,14 +18,23 @@ class HttpError extends Error {
 }
 
 const json = (body, status = 200, headers = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...headers } });
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...CORS, ...NOSNIFF, ...headers } });
 
 const svg = (content, maxAge = SVG_MAX_AGE) =>
   new Response(content, {
-    headers: { "Content-Type": "image/svg+xml", "Cache-Control": `public, max-age=${maxAge}`, ...CORS },
+    headers: {
+      "Content-Type": "image/svg+xml",
+      "Cache-Control": `public, max-age=${maxAge}`,
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:",
+      ...CORS,
+      ...NOSNIFF,
+    },
   });
 
-const html = (content) => new Response(content, { headers: { "Content-Type": "text/html; charset=utf-8", ...CORS } });
+const html = async (content) =>
+  new Response(content, {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": await docsCsp(), ...CORS, ...NOSNIFF },
+  });
 
 const intParam = (params, name, fallback, min, max) => {
   const raw = params.get(name);
@@ -81,7 +91,6 @@ const routes = [
       try {
         data = await fetchAchievements(validateUsername(user));
       } catch (e) {
-        // A README <img> can't show a JSON error, so put the explanation in the picture
         if (e instanceof AchievementsHidden) return svg(renderNotice(e.detail, theme), NOTICE_MAX_AGE);
         throw e;
       }
@@ -101,10 +110,15 @@ const routes = [
   ],
 ];
 
-const handle = async (request, ctx) => {
+const handle = async (request, env, ctx) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "GET" && request.method !== "HEAD") throw new HttpError(405, "Method Not Allowed");
   const url = new URL(request.url);
+  if (env.RATE_LIMITER && url.pathname !== "/" && url.pathname !== "/docs" && url.pathname !== "/openapi.json") {
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    const { success } = await env.RATE_LIMITER.limit({ key: ip });
+    if (!success) throw new HttpError(429, "Too many requests, slow down");
+  }
   for (const [pattern, handler] of routes) {
     const m = pattern.exec(url.pathname);
     if (m) return handler(m.slice(1).map(decodeURIComponent), url.searchParams, ctx);
@@ -115,9 +129,9 @@ const handle = async (request, ctx) => {
 export default {
   async fetch(request, env, ctx) {
     try {
-      return await handle(request, ctx);
+      return await handle(request, env, ctx);
     } catch (e) {
-      if (e instanceof HttpError) return json({ detail: e.detail }, e.status);
+      if (e instanceof HttpError) return json({ detail: e.detail }, e.status, e.status === 429 ? { "Retry-After": "60" } : {});
       if (e instanceof InvalidId) return json({ detail: e.message }, 400);
       if (e instanceof UpstreamError) return json({ detail: e.detail }, e.statusCode);
       console.error(e);
